@@ -1,0 +1,14 @@
+# sowon js
+An implementation of [tsoding/sowon](https://github.com/tsoding/sowon/) in js. Open `index.html` in the browser or serve statically.
+
+keyboard shortcuts:
+- `c`: activate clock mode
+- `s`: activate stop watch mode
+- `t`: activate timer mode
+- `p`: pause
+- `r`: reset timer/stop watch 
+
+pass timer start time in query string `t` parameter: `?t=1h23m45s`
+
+The atlas in `digits.png` was created with [tsoding/sowon-line-boil](https://github.com/tsoding/sowon-line-boil) ComicMono-Bold.
+
