@@ -12,6 +12,7 @@ WIGGLE_COOLDOWN = 150
 // if digits are the same, the wiggle should be different
 // these offset the wiggle for each digit
 WIGGLE_OFFSETS = [0, 1, 0, 2, 3, 1, 4, 5]
+SCALE_FACTOR = 0.15
 
 TOTAL_WIDTH = 8 * SPRITE_WIDTH
 TOTAL_HEIGHT = SPRITE_HEIGHT
@@ -20,11 +21,25 @@ TOTAL_HEIGHT = SPRITE_HEIGHT
 function resizeCanvasToWindow() {
 	sowon.width = window.innerWidth;
 	sowon.height = window.innerHeight;
-	penOriginX = Math.max(0, (sowon.width - TOTAL_WIDTH) / 2)
-	penOriginY = Math.max(0, (sowon.height - TOTAL_HEIGHT) / 2)
-	doUpdate = true
+
+	const widthRatio = sowon.width / TOTAL_WIDTH
+	const heightRatio = sowon.height / TOTAL_HEIGHT
+
+	// pick the smaller ratio as the scale
+	if (widthRatio > heightRatio) {
+		fitScale = heightRatio
+	} else {
+		fitScale = widthRatio
+	}
+
+	updatePen()
+	doScreenUpdate = true
 }
 
+function updatePen() {
+	penOriginX = (sowon.width - TOTAL_WIDTH * fitScale * userScale) / 2
+	penOriginY = (sowon.height - TOTAL_HEIGHT * fitScale * userScale) / 2
+}
 
 function clearCanvas() {
 	ctx.fillStyle = BACKGROUND
@@ -99,6 +114,8 @@ function parseTimerString(timerStr) {
 const ctx = sowon.getContext("2d")
 const activeKeys = new Set();
 
+let fitScale = 1.0
+let userScale = 1.0
 let penOriginX = 0
 let penOriginY = 0
 
@@ -106,7 +123,7 @@ let lastTimestamp = 0
 let accumulator = 0   // used for wiggle cooldown
 let wiggleIndex = 0
 
-let doUpdate = true // only work if we have to: wiggle or time updated
+let doScreenUpdate = true // only work if we have to: wiggle or time updated
 let running = true
 let mode = CLOCK_MODE
 
@@ -124,7 +141,7 @@ window.addEventListener('resize', resizeCanvasToWindow);
 window.addEventListener('keydown', (e) => activeKeys.add(e.key.toLowerCase()));
 window.addEventListener('keyup', (e) => activeKeys.delete(e.key.toLowerCase()));
 
-// is called by requestAnimationFrame, initially after atlas is loaded 
+// main is called by requestAnimationFrame, initially after atlas is loaded 
 function main(currentTimestamp) {
 	//----------------------------------------------------------------------------- 
 	// update ticker
@@ -136,7 +153,7 @@ function main(currentTimestamp) {
 	if (accumulator >= WIGGLE_COOLDOWN) {
 		accumulator = 0
 		wiggleIndex += 1
-		doUpdate = true
+		doScreenUpdate = true
 	}
 	//----------------------------------------------------------------------------- 
 	// handle keys
@@ -145,11 +162,11 @@ function main(currentTimestamp) {
 		running = !running
 		// consume key so we do not bounce
 		activeKeys.delete('p')
-		doUpdate = true
+		doScreenUpdate = true
 	} else if (activeKeys.has('c')) {
 		mode = CLOCK_MODE
 		now = new Date()
-		doUpdate = true
+		doScreenUpdate = true
 	} else if (activeKeys.has('r')) {
 		switch (mode) {
 			case CLOCK_MODE:
@@ -161,13 +178,28 @@ function main(currentTimestamp) {
 				timeRemaining = timerStart
 				break;
 		}
-		doUpdate = true
+		doScreenUpdate = true
 	} else if (activeKeys.has('s')) {
 		mode = STOP_WATCH_MODE
-		doUpdate = true
+		doScreenUpdate = true
 	} else if (activeKeys.has('t')) {
 		mode = TIMER_MODE
-		doUpdate = true
+		doScreenUpdate = true
+	} else if (activeKeys.has('-')) {
+		userScale -= SCALE_FACTOR * userScale
+		activeKeys.delete('-')
+		updatePen()
+		doScreenUpdate = true
+	} else if (activeKeys.has('=')) {
+		userScale += SCALE_FACTOR * userScale
+		activeKeys.delete('=')
+		updatePen()
+		doScreenUpdate = true
+	} else if (activeKeys.has('0')) {
+		userScale = 1.0
+		activeKeys.delete('0')
+		updatePen()
+		doScreenUpdate = true
 	}
 
 	//----------------------------------------------------------------------------- 
@@ -202,7 +234,7 @@ function main(currentTimestamp) {
 			break;
 	}
 	if (previousSeconds != seconds) {
-		doUpdate = true
+		doScreenUpdate = true
 	}
 	previousSeconds = seconds
 
@@ -210,7 +242,7 @@ function main(currentTimestamp) {
 	//----------------------------------------------------------------------------- 
 	// update display if we have to
 	//----------------------------------------------------------------------------- 
-	if (doUpdate) {
+	if (doScreenUpdate) {
 		updateTitle(hours, minutes, seconds)
 
 		const digitsIndices = [
@@ -238,10 +270,11 @@ function main(currentTimestamp) {
 				SPRITE_WIDTH, SPRITE_HEIGHT,
 				penX,
 				penY,
-				SPRITE_WIDTH, SPRITE_HEIGHT
+				SPRITE_WIDTH * fitScale * userScale,
+				SPRITE_HEIGHT * fitScale * userScale
 			)
 
-			penX += SPRITE_WIDTH
+			penX += SPRITE_WIDTH * fitScale * userScale
 		}
 
 		if (!running) {
@@ -252,9 +285,13 @@ function main(currentTimestamp) {
 	//----------------------------------------------------------------------------- 
 	// next round
 	//----------------------------------------------------------------------------- 
-	doUpdate = false
+	doScreenUpdate = false
 	requestAnimationFrame(main)
 }
+
+//------------------------------------------------------------------------------
+// Program entry point
+//------------------------------------------------------------------------------
 
 // TODO:properly parse query string
 // relying on t being first parameter, ignoring others (which is good)

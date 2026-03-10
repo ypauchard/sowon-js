@@ -7,6 +7,9 @@ keyboard shortcuts:
 - `t`: activate timer mode
 - `p`: pause
 - `r`: reset timer/stop watch 
+- `=`: Zoom in
+- `-`: Zoom out
+- `0`: reset zoom
 
 pass timer start time in query string `t` parameter: `https://ypauchard.github.io/sowon-js/?t=1h23m45s`
 
