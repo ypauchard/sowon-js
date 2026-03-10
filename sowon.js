@@ -50,9 +50,9 @@ function tintCanvas() {
 }
 
 function extractHMS(timeInMilliseconds) {
-	const hours = Math.floor(timeInMilliseconds / 1000 / 3600)
-	const minutes = Math.floor((timeInMilliseconds - hours * 3600 * 1000) / 1000 / 60)
-	const seconds = Math.floor((timeInMilliseconds - hours * 3600 * 1000 - minutes * 60 * 1000) / 1000)
+	const hours = Math.floor(timeInMilliseconds / 1000 / 60 / 60)
+	const minutes = Math.floor(timeInMilliseconds / 1000 / 60) % 60
+	const seconds = Math.floor(timeInMilliseconds / 1000) % 60
 	return [hours, minutes, seconds]
 }
 
@@ -76,7 +76,7 @@ function parseTimerString(timerStr) {
 		type = c[i + 1]
 		switch (type) {
 			case "h":
-				ts += parseInt(num, 10) * 3600 * 1000
+				ts += parseInt(num, 10) * 60 * 60 * 1000
 				break;
 			case "m":
 				ts += parseInt(num, 10) * 60 * 1000
